@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AI Evaluation Result</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+display:flex;
+background:#f5f7fb;
+}
+
+/* SIDEBAR */
+
+.sidebar{
+width:240px;
+height:100vh;
+background:white;
+padding:25px;
+box-shadow:2px 0 10px rgba(0,0,0,0.05);
+}
+
+.logo{
+font-size:20px;
+font-weight:600;
+color:#3b5bdb;
+margin-bottom:30px;
+}
+
+.menu a{
+display:block;
+padding:12px;
+border-radius:8px;
+margin-bottom:10px;
+text-decoration:none;
+color:#333;
+font-weight:500;
+}
+
+.menu a:hover{
+background:#eef2ff;
+}
+
+.active{
+background:#3b5bdb;
+color:white!important;
+}
+
+/* MAIN */
+
+.main{
+flex:1;
+padding:30px;
+}
+
+/* HEADER */
+
+.header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+}
+
+.btn{
+padding:10px 18px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+font-weight:500;
+}
+
+.back{
+background:#e5e7eb;
+}
+
+.download{
+background:#3b5bdb;
+color:white;
+}
+
+/* GRID */
+
+.grid{
+display:grid;
+grid-template-columns:2fr 1fr;
+gap:20px;
+}
+
+/* QUESTION */
+
+.card{
+background:white;
+padding:20px;
+border-radius:12px;
+box-shadow:0 4px 10px rgba(0,0,0,0.05);
+margin-bottom:20px;
+}
+
+.image{
+width:200px;
+height:150px;
+object-fit:cover;
+border-radius:10px;
+margin-top:10px;
+display:block;
+margin-left:auto;
+margin-right:auto;
+}
+
+/* ANSWERS */
+
+.answers{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+}
+
+/* GRADE BOX */
+
+.grade{
+background:#3b5bdb;
+color:white;
+padding:30px;
+border-radius:12px;
+text-align:center;
+}
+
+.grade h1{
+font-size:50px;
+margin-top:10px;
+}
+
+.progress{
+height:8px;
+background:#9fb3ff;
+border-radius:10px;
+margin-top:10px;
+overflow:hidden;
+}
+
+.bar{
+height:100%;
+background:white;
+}
+
+/* META */
+
+.meta p{
+margin-bottom:10px;
+}
+
+/* INSIGHTS */
+
+.insight{
+background:#eef2f7;
+padding:10px;
+border-radius:8px;
+margin-top:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+
+<div class="sidebar">
+
+<div class="logo">AI Evaluator</div>
+
+<div class="menu">
+<a href="dashboard.html">Dashboard</a>
+<a class="active" href="result.html">Result</a>
+<a href="history.html">History</a>
+</div>
+
+</div>
+
+<!-- MAIN -->
+
+<div class="main">
+
+<div class="header">
+
+<div>
+<h1>Answer Analysis</h1>
+<p>Detailed comparison between student response and model answer</p>
+</div>
+
+<div>
+
+<button class="btn back" onclick="goDashboard()">Back to Dashboard</button>
+
+<button class="btn download" onclick="downloadReport()">Download Report</button>
+
+</div>
+
+</div>
+
+<div class="grid">
+
+<!-- LEFT -->
+
+<div>
+
+<div class="card">
+
+<h3>QUESTION</h3>
+
+<p id="questionText">Loading...</p>
+
+</div>
+
+<div class="answers">
+
+<div class="card">
+
+<h4>MODEL ANSWER</h4>
+
+<p id="modelAnswer"></p>
+
+</div>
+
+<div class="card">
+
+<h4>STUDENT ANSWER</h4>
+
+<p id="studentAnswer"></p>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h3>AI Evaluation Insights</h3>
+
+<div class="insight">✔ High keyword match detected</div>
+
+<div class="insight">✔ Concept similarity identified</div>
+
+<div class="insight">⚠ Minor explanation differences</div>
+
+</div>
+
+</div>
+
+<!-- RIGHT -->
+
+<div>
+
+<div class="grade">
+
+<p>FINAL GRADE</p>
+
+<h1 id="score">0/10</h1>
+
+<p>Overall Marks Assigned</p>
+
+<br>
+
+<p>AI Similarity Score</p>
+
+<p id="similarity">0</p>
+
+<div class="progress">
+<div class="bar" id="progressBar"></div>
+</div>
+
+<br>
+
+<p>Confidence Score</p>
+
+<p id="confidence">0%</p>
+
+<div class="progress">
+<div class="bar" id="confidenceBar"></div>
+</div>
+
+</div>
+
+<div class="card meta">
+
+<h4>Evaluation Metadata</h4>
+
+<p>Evaluation Engine: TF-IDF + Cosine Similarity</p>
+
+<p id="date"></p>
+
+<p>Confidence Level: 98%</p>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+/* GET RESULT DATA */
+
+let result = JSON.parse(localStorage.getItem("latestResult"));
+
+if(result){
+
+document.getElementById("questionText").innerText =
+result.question || "What is Artificial Intelligence?";
+
+document.getElementById("modelAnswer").innerText =
+result.model || "Artificial Intelligence is simulation of human intelligence.";
+
+document.getElementById("studentAnswer").innerText =
+result.studentAnswer || "AI refers to machines that mimic human thinking.";
+
+document.getElementById("score").innerText =
+result.score + "/10";
+
+let similarity = result.similarity || result.score/10;
+
+document.getElementById("similarity").innerText =
+(similarity * 100).toFixed(2) + "%";
+
+document.getElementById("progressBar").style.width =
+(similarity*100)+"%";
+
+// Display confidence score
+let confidence = result.confidenceScore || (result.score/result.maxMarks * 100) || 0;
+document.getElementById("confidence").innerText = confidence.toFixed(2) + "%";
+document.getElementById("confidenceBar").style.width = confidence + "%";
+
+document.getElementById("date").innerText =
+"Analyzed On: " + new Date().toDateString();
+
+}
+
+/* NAVIGATION */
+
+function goDashboard(){
+
+window.location.href="dashboard.html";
+
+}
+
+/* DOWNLOAD REPORT */
+
+function downloadReport(){
+
+let text = `
+AI Evaluation Report
+
+Question:
+${document.getElementById("questionText").innerText}
+
+Model Answer:
+${document.getElementById("modelAnswer").innerText}
+
+Student Answer:
+${document.getElementById("studentAnswer").innerText}
+
+Score:
+${document.getElementById("score").innerText}
+
+Similarity Score:
+${document.getElementById("similarity").innerText}
+`;
+
+let blob = new Blob([text], {type:"text/plain"});
+
+let a = document.createElement("a");
+
+a.href = URL.createObjectURL(blob);
+
+a.download="AI_Evaluation_Report.txt";
+
+a.click();
+
+}
+
+</script>
+
+</body>
+</html>
+

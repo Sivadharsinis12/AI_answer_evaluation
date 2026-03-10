@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Evaluation History</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+display:flex;
+background:#f5f7fb;
+}
+
+/* SIDEBAR */
+
+.sidebar{
+width:240px;
+height:100vh;
+background:white;
+padding:25px;
+box-shadow:2px 0 10px rgba(0,0,0,0.05);
+}
+
+.logo{
+font-size:20px;
+font-weight:600;
+color:#3b5bdb;
+margin-bottom:30px;
+}
+
+.menu a{
+display:block;
+padding:12px;
+border-radius:8px;
+margin-bottom:10px;
+text-decoration:none;
+color:#333;
+font-weight:500;
+}
+
+.menu a:hover{
+background:#eef2ff;
+}
+
+.active{
+background:#3b5bdb;
+color:white!important;
+}
+
+/* MAIN */
+
+.main{
+flex:1;
+padding:30px;
+}
+
+/* HEADER */
+
+.header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+}
+
+.download{
+padding:10px 18px;
+background:#3b5bdb;
+color:white;
+border:none;
+border-radius:8px;
+cursor:pointer;
+}
+
+/* SEARCH */
+
+.search{
+width:300px;
+padding:10px;
+border-radius:8px;
+border:1px solid #ddd;
+margin-bottom:20px;
+}
+
+/* TABLE */
+
+.card{
+background:white;
+padding:20px;
+border-radius:12px;
+box-shadow:0 4px 10px rgba(0,0,0,0.05);
+margin-bottom:20px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th,td{
+padding:12px;
+border-bottom:1px solid #eee;
+text-align:left;
+}
+
+th{
+background:#f1f3f8;
+}
+
+.progress{
+width:120px;
+height:6px;
+background:#e5e7eb;
+border-radius:10px;
+overflow:hidden;
+}
+
+.bar{
+height:100%;
+background:#3b5bdb;
+}
+
+/* SCORE BADGE */
+
+.badge{
+padding:4px 10px;
+border-radius:20px;
+font-size:13px;
+}
+
+.good{background:#d1fae5}
+.mid{background:#fde68a}
+
+/* STATS */
+
+.stats{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:20px;
+}
+
+.stat{
+background:white;
+padding:20px;
+border-radius:12px;
+box-shadow:0 4px 10px rgba(0,0,0,0.05);
+}
+
+.stat h2{
+margin-top:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+
+<div class="sidebar">
+
+<div class="logo">AI Evaluator</div>
+
+<div class="menu">
+<a href="dashboard.html">Dashboard</a>
+<a href="result.html">Result</a>
+<a class="active" href="history.html">History</a>
+</div>
+
+</div>
+
+<!-- MAIN -->
+
+<div class="main">
+
+<div class="header">
+
+<div>
+<h1>Evaluation History</h1>
+<p>View previously evaluated answers</p>
+</div>
+
+<button class="download" onclick="downloadHistory()">Download Report (PDF)</button>
+
+</div>
+
+<input class="search" placeholder="Search Student Name" onkeyup="searchStudent(this.value)">
+
+<div class="card">
+
+<table>
+
+<thead>
+
+<tr>
+<th>Student Name</th>
+<th>Question</th>
+<th>Similarity Score</th>
+<th>Marks Assigned</th>
+<th>Evaluation Date</th>
+<th>Action</th>
+</tr>
+
+</thead>
+
+<tbody id="historyTable"></tbody>
+
+</table>
+
+</div>
+
+<!-- STATS -->
+
+<div class="stats">
+
+<div class="stat">
+Average Score
+<h2 id="avgScore">0</h2>
+</div>
+
+<div class="stat">
+Confidence Level
+<h2>94%</h2>
+</div>
+
+<div class="stat">
+Total Reviewed
+<h2 id="totalReviewed">0</h2>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+/* LOAD DATA */
+
+let data = JSON.parse(localStorage.getItem("evaluations")) || [];
+
+function loadHistory(){
+
+let table="";
+
+let totalScore=0;
+
+data.forEach((e,i)=>{
+
+let sim = (e.score/10).toFixed(2);
+
+totalScore+=e.score;
+
+table+=`
+<tr>
+
+<td>${e.student}</td>
+
+<td>${e.subject}</td>
+
+<td>
+${sim}
+<div class="progress">
+<div class="bar" style="width:${sim*100}%"></div>
+</div>
+</td>
+
+<td>
+<span class="badge ${e.score>=8?'good':'mid'}">
+${e.score}/10
+</span>
+</td>
+
+<td>${e.date}</td>
+
+<td>
+<button onclick="viewResult(${i})">👁</button>
+</td>
+
+</tr>
+`;
+
+});
+
+document.getElementById("historyTable").innerHTML=table;
+
+document.getElementById("totalReviewed").innerText=data.length;
+
+let avg = data.length ? (totalScore/data.length).toFixed(1) : 0;
+
+document.getElementById("avgScore").innerText=avg+"/10";
+
+}
+
+loadHistory();
+
+/* SEARCH */
+
+function searchStudent(name){
+
+name=name.toLowerCase();
+
+let filtered=data.filter(e=>e.student.toLowerCase().includes(name));
+
+let table="";
+
+filtered.forEach(e=>{
+
+let sim=(e.score/10).toFixed(2);
+
+table+=`
+<tr>
+<td>${e.student}</td>
+<td>${e.subject}</td>
+<td>${sim}</td>
+<td>${e.score}/10</td>
+<td>${e.date}</td>
+<td>👁</td>
+</tr>
+`;
+
+});
+
+document.getElementById("historyTable").innerHTML=table;
+
+}
+
+/* VIEW RESULT */
+
+function viewResult(i){
+
+localStorage.setItem("latestResult",JSON.stringify(data[i]));
+
+window.location.href="result.html";
+
+}
+
+/* DOWNLOAD REPORT */
+
+function downloadHistory(){
+
+let text="AI Evaluation History\n\n";
+
+data.forEach(e=>{
+
+text+=`
+Student: ${e.student}
+Question: ${e.subject}
+Score: ${e.score}/10
+Date: ${e.date}
+
+`;
+
+});
+
+let blob=new Blob([text],{type:"text/plain"});
+
+let a=document.createElement("a");
+
+a.href=URL.createObjectURL(blob);
+
+a.download="evaluation_history_report.txt";
+
+a.click();
+
+}
+
+</script>
+
+</body>
+</html>

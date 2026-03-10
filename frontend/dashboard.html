@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Evaluator Dashboard</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+display:flex;
+background:#f5f7fb;
+}
+
+/* SIDEBAR */
+
+.sidebar{
+width:240px;
+background:white;
+height:100vh;
+padding:25px;
+box-shadow:2px 0 8px rgba(0,0,0,0.05);
+}
+
+.logo{
+font-size:20px;
+font-weight:600;
+margin-bottom:30px;
+color:#3b5bdb;
+}
+
+.menu a{
+display:block;
+padding:12px;
+border-radius:8px;
+margin-bottom:10px;
+text-decoration:none;
+color:#333;
+font-weight:500;
+}
+
+.menu a:hover{
+background:#eef2ff;
+}
+
+.active{
+background:#3b5bdb;
+color:white !important;
+}
+
+/* MAIN */
+
+.main{
+flex:1;
+padding:30px;
+}
+
+/* HEADER */
+
+.topbar{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:25px;
+}
+
+.search{
+width:350px;
+padding:10px;
+border-radius:8px;
+border:1px solid #ddd;
+}
+
+/* UPLOAD CARD */
+
+.card{
+background:white;
+padding:20px;
+border-radius:12px;
+box-shadow:0 4px 10px rgba(0,0,0,0.05);
+margin-bottom:20px;
+}
+
+.form-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+}
+
+input,textarea{
+width:100%;
+padding:10px;
+border-radius:8px;
+border:1px solid #ddd;
+margin-top:5px;
+}
+
+textarea{
+height:80px;
+}
+
+.upload{
+margin-top:5px;
+}
+
+.analyze-btn{
+margin-top:15px;
+width:100%;
+padding:12px;
+border:none;
+border-radius:8px;
+background:#3b5bdb;
+color:white;
+font-weight:600;
+cursor:pointer;
+}
+
+/* STATS */
+
+.stats{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:20px;
+margin-bottom:20px;
+}
+
+.stat-card{
+background:white;
+padding:20px;
+border-radius:12px;
+box-shadow:0 4px 10px rgba(0,0,0,0.05);
+}
+
+.stat-card h3{
+font-size:26px;
+margin-top:10px;
+}
+
+/* TABLE */
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th,td{
+padding:12px;
+border-bottom:1px solid #eee;
+text-align:left;
+}
+
+th{
+background:#f1f3f8;
+}
+
+.status{
+background:#d1fae5;
+padding:5px 10px;
+border-radius:15px;
+font-size:12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+
+<div class="sidebar">
+
+<div class="logo">AI Evaluator</div>
+
+<div class="menu">
+<a class="active" href="dashboard.html">Dashboard</a>
+<a href="result.html">Result</a>
+<a href="history.html">History</a>
+</div>
+
+</div>
+
+<!-- MAIN -->
+
+<div class="main">
+
+<div class="topbar">
+<h2>Teacher Dashboard</h2>
+<input class="search" placeholder="Search evaluations...">
+</div>
+
+<!-- UPLOAD -->
+
+<div class="card">
+
+<h3>Upload Evaluation</h3>
+
+<div class="form-grid">
+
+<div>
+
+<label>Subject Name</label>
+<input id="subject" placeholder="Natural Language Processing">
+
+<label>Question</label>
+<textarea id="question" placeholder="Paste question here"></textarea>
+
+<label>Maximum Marks</label>
+<input id="marks" value="10">
+
+</div>
+
+<div>
+
+<label>Model Answer</label>
+<textarea id="modelAnswer" placeholder="Type model answer"></textarea>
+
+<input class="upload" type="file" id="modelFile">
+
+<label>Student Answer</label>
+<textarea id="studentAnswer" placeholder="Type student answer"></textarea>
+
+<input class="upload" type="file" id="studentFile">
+
+</div>
+
+</div>
+
+<button class="analyze-btn" onclick="analyze()">Analyze & Evaluate</button>
+
+</div>
+
+<!-- STATS -->
+
+<div class="stats">
+
+<div class="stat-card">
+Total Evaluations
+<h3 id="totalEval">0</h3>
+</div>
+
+<div class="stat-card">
+Students Evaluated
+<h3 id="studentsEval">0</h3>
+</div>
+
+<div class="stat-card">
+Average Score
+<h3 id="avgScore">0</h3>
+</div>
+
+<div class="stat-card">
+Pending Evaluations
+<h3 id="pending">0</h3>
+</div>
+
+</div>
+
+<!-- RECENT -->
+
+<div class="card">
+
+<h3>Recent Evaluations</h3>
+
+<table>
+
+<thead>
+<tr>
+<th>Student</th>
+<th>Subject</th>
+<th>Score</th>
+<th>Date</th>
+<th>Status</th>
+</tr>
+</thead>
+
+<tbody id="recentTable">
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+/* LOAD DATA */
+
+let evaluations = JSON.parse(localStorage.getItem("evaluations")) || [];
+
+function updateDashboard(){
+
+document.getElementById("totalEval").innerText = evaluations.length;
+
+document.getElementById("studentsEval").innerText = evaluations.length;
+
+let avg = 0;
+
+evaluations.forEach(e => avg += e.score);
+
+avg = evaluations.length ? (avg/evaluations.length).toFixed(1) : 0;
+
+document.getElementById("avgScore").innerText = avg+"/10";
+
+document.getElementById("pending").innerText = 0;
+
+let table="";
+
+evaluations.slice(-5).reverse().forEach(e=>{
+
+table+=`
+<tr>
+<td>${e.student}</td>
+<td>${e.subject}</td>
+<td>${e.score}/10</td>
+<td>${e.date}</td>
+<td><span class="status">Completed</span></td>
+</tr>
+`
+
+});
+
+document.getElementById("recentTable").innerHTML=table;
+
+}
+
+updateDashboard();
+
+/* SIMPLE AI SIMILARITY */
+
+function similarity(a,b){
+
+a=a.toLowerCase().split(" ");
+b=b.toLowerCase().split(" ");
+
+let match=0;
+
+a.forEach(word=>{
+if(b.includes(word)) match++;
+});
+
+return match/Math.max(a.length,b.length);
+
+}
+
+/* READ FILE CONTENT - Supports TXT and DOCX */
+async function readFile(file) {
+    if (!file) return null;
+    
+    const fileName = file.name.toLowerCase();
+    
+    // Check if mammoth is loaded
+    if (typeof mammoth === 'undefined') {
+        alert('Mammoth library is not loaded. Please check your internet connection.');
+        return null;
+    }
+    
+    // Handle DOCX files
+    if (fileName.endsWith('.docx')) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const arrayBuffer = e.target.result;
+                    const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+                    resolve(result.value);
+                } catch (err) {
+                    console.error('Error reading DOCX:', err);
+                    reject(err);
+                }
+            };
+            reader.onerror = (e) => reject(e);
+            reader.readAsArrayBuffer(file);
+        });
+    }
+    
+    // Handle TXT files
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.onerror = (e) => reject(e);
+        reader.readAsText(file);
+    });
+}
+
+            /* ANALYZE */
+
+async function analyze(){
+
+let subject=document.getElementById("subject").value;
+
+let model=document.getElementById("modelAnswer").value;
+
+let student=document.getElementById("studentAnswer").value;
+
+let marks=parseInt(document.getElementById("marks").value);
+
+// Check for file uploads
+const modelFile = document.getElementById("modelFile").files[0];
+const studentFile = document.getElementById("studentFile").files[0];
+
+try {
+    // Read file inputs if provided
+    if (modelFile) {
+        model = await readFile(modelFile) || model;
+    }
+    if (studentFile) {
+        student = await readFile(studentFile) || student;
+    }
+    
+    if(model=="" || student==""){
+        alert("Enter answers or upload files");
+        return;
+    }
+
+    let sim=similarity(model,student);
+
+    let score=Math.round(sim*marks);
+
+    let evalData={
+        student:"Student",
+        subject:subject,
+        question:document.getElementById("question").value || "General Question",
+        model:model,
+        studentAnswer:student,
+        score:score,
+        maxMarks:marks,
+        date:new Date().toLocaleDateString()
+    };
+
+    evaluations.push({
+        student:"Student",
+        subject:subject,
+        score:score,
+        date:new Date().toLocaleDateString()
+    });
+
+    localStorage.setItem("evaluations",JSON.stringify(evaluations));
+
+    localStorage.setItem("latestResult",JSON.stringify(evalData));
+
+    window.location.href="result.html";
+    
+} catch (error) {
+    console.error("Error reading file:", error);
+    alert("Error reading file. Please try again.");
+}
+
+}
+
+</script>
+
+</body>
+</html>
+
